@@ -15,7 +15,7 @@ export function getNamaHari(tanggal: string) {
 
 export function getHtm(tanggal: string) {
   const hari = new Date(tanggal + 'T00:00:00').getDay()
-  if (hari === 5) return 45000 // Jumat
+  if (hari === 5) return 45000
   if (hari === 0 || hari === 6) return 55000
   return 35000
 }

@@ -1,6 +1,6 @@
 export const OMDB_API_KEY = 'd592fe1a'
 export const OMDB_BASE_URL = 'https://www.omdbapi.com/'
-export const BACKGROUND_IMAGE = '/bg-cinema.svg'
+export const BACKGROUND_IMAGE = '/cinema-background.jpg'
 export const HTM_BY_DAY: Record<number, number> = {
   0: 55000, 
   1: 35000, 

@@ -34,7 +34,7 @@ export default function HistoryPanel() {
           </p>
           <p className="mt-2 font-semibold">Belum ada riwayat</p>
           <p className="text-sm text-stone-400">
-            Cari film di panel kanan, lalu pesan tiket pertamamu.
+            Cari film di panel kanan, lalu pesan tiket.
           </p>
         </div>
       ) : (

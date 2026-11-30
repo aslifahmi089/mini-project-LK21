@@ -165,7 +165,7 @@ function BookingForm() {
 
         <div>
           <label htmlFor="jml" className="block text-sm">
-            Jumlah tiket
+            Jumlah tiket 🎟️
           </label>
           <input
             id="jml"
@@ -186,7 +186,7 @@ function BookingForm() {
           type="submit"
           className="w-full bg-red-700 p-3 font-semibold text-white hover:bg-red-800"
         >
-          Pesan Tiket
+          🎫Pesan Tiket🎫🎟️
         </button>
       </form>
     </div>
