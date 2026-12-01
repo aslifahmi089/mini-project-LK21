@@ -1,63 +1,87 @@
-import { useSelector } from 'react-redux'
-import type { RootState } from '../store'
-import { formatRupiah } from '../helpers'
-import { getNamaHari } from '../helpers'
+import { Box, Card, CardContent, Typography } from '@mui/material'
+import { selectBookingsByDay } from '../bookingSlice'
+import { formatRupiah, getNamaHari } from '../helpers'
+import { useAppSelector } from '../store'
+import Poster from './Poster'
 
 function History() {
-  const bookings = useSelector((state: RootState) => state.bookings.list)
+  const groups = useAppSelector(selectBookingsByDay)
 
-  if (bookings.length === 0) return null
-
-  const daftarTanggal = [...new Set(bookings.map((b) => b.date))].sort().reverse()
+  if (groups.length === 0) return null
 
   return (
-    <div className="border border-gray-300 bg-white p-5 text-gray-800">
-      <h2 className="mb-4 border-b border-gray-200 pb-3 text-xl font-bold">
-        Riwayat Pemesanan
-      </h2>
+    <Card
+      variant="outlined"
+      sx={{
+        borderRadius: 0,
+        color: 'text.primary',
+        bgcolor: 'rgba(15, 15, 15, 0.94)',
+        borderColor: 'rgba(255, 255, 255, 0.16)',
+        boxShadow: '0 20px 55px rgba(0, 0, 0, 0.32)',
+      }}
+    >
+      <CardContent sx={{ p: 2.5, '&:last-child': { pb: 2.5 } }}>
+        <Typography
+          component="p"
+          variant="overline"
+          color="primary"
+          sx={{ letterSpacing: '0.16em', fontWeight: 700 }}
+        >
+        </Typography>
+        <Typography component="h2" variant="h5" gutterBottom sx={{ fontWeight: 800 }}>
+          Riwayat Pemesanan
+        </Typography>
 
-      {daftarTanggal.map((tanggal) => {
-        const pemesananHariItu = bookings.filter((b) => b.date === tanggal)
-        const totalTiket = pemesananHariItu.reduce((jumlah, b) => jumlah + b.jml, 0)
-        const totalPendapatan = pemesananHariItu.reduce((jumlah, b) => jumlah + b.total, 0)
+        {groups.map((group) => (
+          <section key={group.date} className="mb-5 border-b border-white/15 pb-5 last:mb-0">
+            <Typography component="h3" variant="subtitle1" color="primary" sx={{ fontWeight: 700 }}>
+              {getNamaHari(group.date)}, {group.date}
+            </Typography>
 
-        return (
-          <div key={tanggal} className="mb-4 border-b pb-4 last:border-b-0">
-            <h3 className="font-bold text-red-600">
-              {getNamaHari(tanggal)}, {tanggal}
-            </h3>
-
-            <table className="mt-2 w-full text-left text-sm">
-              <thead>
-                <tr className="border-b">
-                  <th className="py-1">Film</th>
-                  <th>Jml</th>
-                  <th>HTM</th>
-                  <th>Total</th>
-                </tr>
-              </thead>
-              <tbody>
-                {pemesananHariItu.map((b) => (
-                  <tr key={b.id} className="border-b">
-                    <td className="py-1 pr-2">{b.title}</td>
-                    <td>{b.jml}</td>
-                    <td>{formatRupiah(b.htm)}</td>
-                    <td>{formatRupiah(b.total)}</td>
+            <div className="overflow-x-auto">
+              <table className="mt-2 w-full text-left text-sm">
+                <thead>
+                  <tr className="border-b border-white/20 text-stone-400">
+                    <th className="py-2 pr-2">Film</th>
+                    <th className="px-1">Jumlah</th>
+                    <th className="px-1">HTM</th>
+                    <th className="px-1">Total</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {group.bookings.map((booking) => (
+                    <tr key={booking.id} className="border-b border-white/10">
+                      <td className="py-2 pr-2">
+                        <div className="flex items-center gap-2">
+                          <Poster
+                            src={booking.poster}
+                            title={booking.title}
+                            className="h-12 w-9 shrink-0 object-cover"
+                          />
+                          <span>{booking.title}</span>
+                        </div>
+                      </td>
+                      <td className="px-1">{booking.jml}</td>
+                      <td className="px-1 whitespace-nowrap">{formatRupiah(booking.htm)}</td>
+                      <td className="px-1 whitespace-nowrap">{formatRupiah(booking.total)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
 
-            <p className="mt-2 text-sm">
-              Total Tiket Terjual: <b>{totalTiket}</b>
-            </p>
-            <p className="text-sm">
-              Total Pendapatan: <b>{formatRupiah(totalPendapatan)}</b>
-            </p>
-          </div>
-        )
-      })}
-    </div>
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, mt: 2 }}>
+              <Typography variant="body2">
+                Total tiket terjual: <strong>{group.totalTiket}</strong>
+              </Typography>
+              <Typography variant="body2">
+                Total pendapatan: <strong>{formatRupiah(group.totalPendapatan)}</strong>
+              </Typography>
+            </Box>
+          </section>
+        ))}
+      </CardContent>
+    </Card>
   )
 }
 

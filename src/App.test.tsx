@@ -3,23 +3,35 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { Provider } from 'react-redux'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { HelmetProvider } from 'react-helmet-async'
 import App from './App'
 import bookingReducer from './bookingSlice'
+import { useDraftStore } from './store/useDraftStore'
 
 function renderApp() {
   const store = configureStore({
     reducer: { bookings: bookingReducer },
   })
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  })
 
   return render(
-    <Provider store={store}>
-      <App />
-    </Provider>,
+    <HelmetProvider>
+      <Provider store={store}>
+        <QueryClientProvider client={queryClient}>
+          <App />
+        </QueryClientProvider>
+      </Provider>
+    </HelmetProvider>,
   )
 }
 
 function mockMovieSearch() {
   const fetchMock = jest.fn<typeof fetch>().mockResolvedValue({
+    ok: true,
+    status: 200,
     json: async () => ({
       Response: 'True',
       Search: [
@@ -40,6 +52,7 @@ function mockMovieSearch() {
 describe('halaman pemesanan aktif', () => {
   beforeEach(() => {
     mockMovieSearch()
+    useDraftStore.getState().resetDraft()
   })
 
   afterEach(() => {
@@ -49,7 +62,7 @@ describe('halaman pemesanan aktif', () => {
   it('menampilkan identitas LK21 dan formulir pemesanan', () => {
     renderApp()
 
-    expect(screen.getByRole('heading', { name: 'LK21' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /LK\s*21/ })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Pesan Tiket' })).toBeInTheDocument()
   })
 
@@ -58,8 +71,7 @@ describe('halaman pemesanan aktif', () => {
     const fetchMock = mockMovieSearch()
     renderApp()
 
-    await user.type(screen.getByPlaceholderText('Cari judul film...'), 'Matrix')
-    await user.click(screen.getByRole('button', { name: 'Cari' }))
+    await user.type(screen.getByLabelText('Cari film'), 'Matrix')
     await user.click(await screen.findByRole('button', { name: /The Matrix/ }))
 
     fireEvent.change(screen.getByLabelText('Tanggal'), {
@@ -73,6 +85,7 @@ describe('halaman pemesanan aktif', () => {
     expect(within(history).getByText('The Matrix')).toBeInTheDocument()
     expect(within(history).getByText('Rp 90.000')).toBeInTheDocument()
     expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(fetchMock.mock.calls[0][0]).toContain('https://www.omdbapi.com/?s=Matrix&apikey=')
   })
 
   it('menolak pemesanan sebelum film dipilih', async () => {
@@ -81,6 +94,6 @@ describe('halaman pemesanan aktif', () => {
 
     await user.click(screen.getByRole('button', { name: 'Pesan Tiket' }))
 
-    expect(screen.getByText('Pilih film dulu')).toBeInTheDocument()
+    expect(await screen.findByText('Pilih film dulu')).toBeInTheDocument()
   })
 })

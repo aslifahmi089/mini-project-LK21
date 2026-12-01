@@ -1,29 +1,99 @@
-import { useSelector } from 'react-redux'
-import type { RootState } from './store'
+import { Box, Chip, Container, Divider, Stack, Typography } from '@mui/material'
+import { Helmet } from 'react-helmet-async'
+import { useAppSelector } from './store'
 import History from './components/History'
 import BookingForm from './components/BookingForm'
 
 function App() {
-  const bookings = useSelector((state: RootState) => state.bookings.list)
-
-  const adaRiwayat = bookings.length > 0
+  const adaRiwayat = useAppSelector((state) => state.bookings.list.length > 0)
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-      <header className="mb-8 border-b-2 border-white/60 pb-5">
-        <div className="flex flex-wrap items-end justify-between gap-2">
-          <h1 className="text-6xl leading-none font-black tracking-[-0.08em] text-white sm:text-7xl">
-            LK21 🎟️
-          </h1>
-        </div>
-      </header>
+    <>
+      <Helmet>
+        <title>LK21</title>
+        <meta
+          name="description"
+          content="Cari film, pilih tanggal, dan pesan tiket bioskop dengan harga otomatis sesuai hari."
+        />
+        <meta name="robots" content="index,follow" />
+        <meta property="og:title" content="LK21 — Pemesanan Tiket Bioskop" />
+        <meta property="og:description" content="Cari film dan pesan tiket bioskop dengan mudah." />
+      </Helmet>
+      <Container maxWidth="lg" sx={{ py: { xs: 3, md: 5 }, minHeight: '100vh' }}>
+        <header className="mb-7">
+          <Stack
+            direction={{ xs: 'column', sm: 'row' }}
+            spacing={2}
+            sx={{
+              justifyContent: 'space-between',
+              alignItems: { xs: 'flex-start', sm: 'flex-end' },
+            }}
+          >
+            <Box>
+              <Typography
+                component="p"
+                variant="overline"
+                color="primary"
+                sx={{ letterSpacing: '0.24em', fontWeight: 700 }}
+              >
+              </Typography>
+              <Typography
+                component="h1"
+                sx={{
+                  fontWeight: 950,
+                  fontSize: { xs: '3.5rem', sm: '4.75rem' },
+                  letterSpacing: '-0.09em',
+                  lineHeight: 0.95,
+                  color: 'common.white',
+                }}
+              >
+                LK
+                <Typography
+                  component="span"
+                  sx={{
+                    color: 'primary.main',
+                    fontSize: 'inherit',
+                    fontWeight: 'inherit',
+                    lineHeight: 'inherit',
+                    letterSpacing: 'inherit',
+                  }}
+                >
+                  21
+                </Typography>
+              </Typography>
+              <Typography color="text.secondary" sx={{ mt: 1 }}>
+              </Typography>
+            </Box>
+            <Chip
+              label="TICKET BOOKING"
+              variant="outlined"
+              sx={{
+                borderColor: 'rgba(249, 115, 22, 0.55)',
+                color: 'text.secondary',
+                letterSpacing: '0.08em',
+                fontSize: '0.7rem',
+              }}
+            />
+          </Stack>
+          <Divider sx={{ mt: 3, borderColor: 'rgba(249, 115, 22, 0.65)' }} />
+        </header>
 
-      <div className={adaRiwayat ? 'grid gap-4 md:grid-cols-2' : 'mx-auto max-w-md'}>
-        <History />
-
-        <BookingForm />
-      </div>
-    </div>
+        <Box
+          sx={{
+            display: 'grid',
+            gridTemplateColumns: adaRiwayat
+              ? { xs: 'minmax(0, 1fr)', md: 'minmax(0, 1fr) minmax(0, 1.15fr)' }
+              : 'minmax(0, 34rem)',
+            gap: { xs: 2, md: 3 },
+            alignItems: 'start',
+            justifyContent: 'center',
+          }}
+        >
+          <History />
+          <BookingForm />
+        </Box>
+      </Container>
+    </>
   )
 }
 

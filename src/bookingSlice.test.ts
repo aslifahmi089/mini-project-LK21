@@ -7,7 +7,9 @@ describe('bookingReducer', () => {
     const firstBooking: Booking = {
       id: '2026-06-05_tt0133093',
       date: '2026-06-05',
+      imdbID: 'tt0133093',
       title: 'The Matrix',
+      year: '1999',
       poster: 'N/A',
       jml: 1,
       htm: 45000,

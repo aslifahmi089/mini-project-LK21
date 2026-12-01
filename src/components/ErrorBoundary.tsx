@@ -1,5 +1,6 @@
 import { Component } from 'react'
 import type { ErrorInfo, ReactNode } from 'react'
+import { Alert, Button, Container, Stack, Typography } from '@mui/material'
 
 interface Props {
   children: ReactNode
@@ -22,17 +23,19 @@ export default class ErrorBoundary extends Component<Props, State> {
   render() {
     if (!this.state.error) return this.props.children
     return (
-      <div role="alert" className="mx-auto mt-24 max-w-md rounded-3xl bg-black/70 p-8 text-center">
-        <p className="font-display text-4xl text-gold">Oops, layar mendadak gelap</p>
-        <p className="mt-2 text-stone-300">{this.state.error.message}</p>
-        <button
-          type="button"
-          onClick={() => this.setState({ error: null })}
-          className="mt-5 rounded-full bg-gold px-5 py-2 font-semibold text-black"
-        >
-          Coba lagi
-        </button>
-      </div>
+      <Container maxWidth="sm" sx={{ pt: 12 }}>
+        <Stack spacing={2} sx={{ alignItems: 'center', textAlign: 'center' }}>
+          <Typography component="h1" variant="h4" color="white">
+            Oops, layar mendadak gelap
+          </Typography>
+          <Alert severity="error" role="alert" sx={{ width: '100%', textAlign: 'left' }}>
+            {this.state.error.message}
+          </Alert>
+          <Button variant="contained" onClick={() => this.setState({ error: null })}>
+            Coba lagi
+          </Button>
+        </Stack>
+      </Container>
     )
   }
 }

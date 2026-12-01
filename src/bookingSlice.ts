@@ -1,6 +1,6 @@
-import { createSlice } from '@reduxjs/toolkit'
+import { createSelector, createSlice } from '@reduxjs/toolkit'
 import type { PayloadAction } from '@reduxjs/toolkit'
-import type { Booking } from './types'
+import type { Booking, BookingDay } from './types'
 
 type BookingState = {
   list: Booking[]
@@ -31,3 +31,24 @@ const bookingSlice = createSlice({
 
 export const { addBooking } = bookingSlice.actions
 export default bookingSlice.reducer
+
+const selectBookings = (state: { bookings: BookingState }) => state.bookings.list
+
+export const selectBookingsByDay = createSelector([selectBookings], (bookings): BookingDay[] => {
+  const byDate = new Map<string, Booking[]>()
+
+  for (const booking of bookings) {
+    const dailyBookings = byDate.get(booking.date) ?? []
+    dailyBookings.push(booking)
+    byDate.set(booking.date, dailyBookings)
+  }
+
+  return [...byDate.entries()]
+    .sort(([dateA], [dateB]) => dateB.localeCompare(dateA))
+    .map(([date, dailyBookings]) => ({
+      date,
+      bookings: dailyBookings,
+      totalTiket: dailyBookings.reduce((total, booking) => total + booking.jml, 0),
+      totalPendapatan: dailyBookings.reduce((total, booking) => total + booking.total, 0),
+    }))
+})
