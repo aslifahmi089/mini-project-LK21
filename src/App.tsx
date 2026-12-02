@@ -1,8 +1,8 @@
 import { Box, Chip, Container, Divider, Stack, Typography } from '@mui/material'
 import { Helmet } from 'react-helmet-async'
-import { useAppSelector } from './store'
-import History from './components/History'
-import BookingForm from './components/BookingForm'
+import { useAppSelector } from './app/store'
+import History from './features/bookings/History'
+import BookingForm from './features/bookings/BookingForm'
 
 function App() {
   const adaRiwayat = useAppSelector((state) => state.bookings.list.length > 0)
@@ -20,7 +20,7 @@ function App() {
         <meta property="og:description" content="Cari film dan pesan tiket bioskop dengan mudah." />
       </Helmet>
       <Container maxWidth="lg" sx={{ py: { xs: 3, md: 5 }, minHeight: '100vh' }}>
-        <header className="mb-7">
+        <Box component="header" sx={{ mb: 3.5 }}>
           <Stack
             direction={{ xs: 'column', sm: 'row' }}
             spacing={2}
@@ -76,7 +76,7 @@ function App() {
             />
           </Stack>
           <Divider sx={{ mt: 3, borderColor: 'rgba(249, 115, 22, 0.65)' }} />
-        </header>
+        </Box>
 
         <Box
           sx={{

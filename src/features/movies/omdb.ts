@@ -1,5 +1,5 @@
 import { OMDB_API_KEY, OMDB_BASE_URL } from './constants'
-import type { Movie, OmdbSearchResponse } from '../types'
+import type { Movie, OmdbSearchResponse } from '../../shared/types'
 
 export async function searchMovies(search: string, signal?: AbortSignal): Promise<Movie[]> {
   const res = await fetch(

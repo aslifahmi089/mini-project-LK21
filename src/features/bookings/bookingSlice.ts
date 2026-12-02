@@ -1,6 +1,6 @@
 import { createSelector, createSlice } from '@reduxjs/toolkit'
 import type { PayloadAction } from '@reduxjs/toolkit'
-import type { Booking, BookingDay } from './types'
+import type { Booking, BookingDay } from '../../shared/types'
 
 type BookingState = {
   list: Booking[]

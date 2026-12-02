@@ -1,9 +1,10 @@
-import { useState } from 'react'
 import type { FormEvent } from 'react'
+import { skipToken } from '@reduxjs/toolkit/query'
 import {
   Alert,
   Box,
   Button,
+  ButtonBase,
   Card,
   CardContent,
   CircularProgress,
@@ -11,49 +12,40 @@ import {
   TextField,
   Typography,
 } from '@mui/material'
-import { useQuery } from '@tanstack/react-query'
-import { addBooking } from '../bookingSlice'
-import { bookingSchema } from '../bookingSchema'
-import { formatRupiah, getHariIni, getHtm, getNamaHari } from '../helpers'
-import { useDebouncedValue } from '../hooks/useDebouncedValue'
-import { MIN_SEARCH_LENGTH } from '../lib/constants'
-import { searchMovies } from '../lib/omdb'
-import { useAppDispatch } from '../store'
-import { useDraftStore } from '../store/useDraftStore'
-import type { Movie } from '../types'
-import Poster from './Poster'
+import { addBooking } from './bookingSlice'
+import { bookingSchema } from './bookingSchema'
+import {
+  resetDraft,
+  selectMovie,
+  setDate,
+  setError,
+  setHtm,
+  setJml,
+  setSearch,
+} from './bookingDraftSlice'
+import { formatRupiah, getNamaHari } from '../../shared/helpers'
+import { MIN_SEARCH_LENGTH } from '../movies/constants'
+import { useSearchMoviesQuery } from '../movies/movieApi'
+import { useAppDispatch, useAppSelector } from '../../app/store'
+import type { Movie } from '../../shared/types'
+import Poster from '../../components/Poster'
 
 function BookingForm() {
   const dispatch = useAppDispatch()
-  const search = useDraftStore((state) => state.search)
-  const setSearch = useDraftStore((state) => state.setSearch)
-  const selectedMovie = useDraftStore((state) => state.selectedMovie)
-  const selectMovie = useDraftStore((state) => state.selectMovie)
-  const resetDraft = useDraftStore((state) => state.resetDraft)
-
-  const searchTerm = useDebouncedValue(search.trim(), 500)
+  const { search, searchTerm, selectedMovie, date, htm, jml, error } = useAppSelector(
+    (state) => state.bookingDraft,
+  )
   const canSearch = searchTerm.length >= MIN_SEARCH_LENGTH
   const {
-    data: movies = [],
+    currentData: movies = [],
     isFetching,
     error: searchError,
-  } = useQuery({
-    queryKey: ['movies', searchTerm],
-    queryFn: ({ signal }) => searchMovies(searchTerm, signal),
-    enabled: canSearch,
-    staleTime: 5 * 60 * 1000,
-  })
-
-  const [date, setDate] = useState(getHariIni())
-  const [htm, setHtm] = useState(() => getHtm(getHariIni()))
-  const [jml, setJml] = useState(1)
-  const [error, setError] = useState('')
+  } = useSearchMoviesQuery(canSearch ? searchTerm : skipToken)
   const total = jml * htm
   const visibleMovies = search.trim() === searchTerm ? movies : []
 
   function handleDateChange(tanggalBaru: string) {
-    setDate(tanggalBaru)
-    if (tanggalBaru) setHtm(getHtm(tanggalBaru))
+    dispatch(setDate(tanggalBaru))
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -61,14 +53,14 @@ function BookingForm() {
 
     const result = bookingSchema.safeParse({ selectedMovie, date, jml, htm })
     if (!result.success) {
-      setError(result.error.issues[0]?.message ?? 'Data pemesanan belum valid')
+      dispatch(setError(result.error.issues[0]?.message ?? 'Data pemesanan belum valid'))
       return
     }
 
     const { selectedMovie: movie, date: bookingDate, jml: quantity, htm: price } = result.data
     dispatch(
       addBooking({
-        id: `${bookingDate}_${movie.imdbID}`,
+        id: `${bookingDate}_${movie.imdbID}_${price}`,
         date: bookingDate,
         imdbID: movie.imdbID,
         title: movie.Title,
@@ -80,16 +72,11 @@ function BookingForm() {
       }),
     )
 
-    resetDraft()
-    setDate(getHariIni())
-    setHtm(getHtm(getHariIni()))
-    setJml(1)
-    setError('')
+    dispatch(resetDraft())
   }
 
   function selectFilm(movie: Movie) {
-    selectMovie(movie)
-    setError('')
+    dispatch(selectMovie(movie))
   }
 
   return (
@@ -124,57 +111,94 @@ function BookingForm() {
             size="medium"
             fullWidth
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={(event) => dispatch(setSearch(event.target.value))}
             slotProps={{
               htmlInput: { autoComplete: 'off' },
               inputLabel: { shrink: true },
             }}
           />
 
-          <div aria-live="polite" className="min-h-6 text-sm text-stone-300">
+          <Box aria-live="polite" sx={{ minHeight: 24, fontSize: '0.875rem', color: 'text.secondary' }}>
             {search.trim().length < MIN_SEARCH_LENGTH &&
               `Cari film yang akan dipesan.`}
-            {search.trim().length >= MIN_SEARCH_LENGTH && search.trim() !== searchTerm && (
-              <span></span>
-            )}
             {canSearch && isFetching && (
-              <span className="flex items-center gap-2">
+              <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
                 <CircularProgress size={16} aria-label="Mencari film" />
                 Mencari film...
-              </span>
+              </Stack>
             )}
             {canSearch && !isFetching && searchError && (
-              <Alert severity="error">{searchError.message}</Alert>
+              <Alert severity="error">
+                {typeof searchError === 'string'
+                  ? searchError
+                  : 'Terjadi kesalahan saat mencari film'}
+              </Alert>
             )}
             {canSearch && !isFetching && !searchError && visibleMovies.length === 0 && (
-              <span>Film tidak ditemukan.</span>
+              <>Film tidak ditemukan.</>
             )}
-          </div>
+          </Box>
 
           {visibleMovies.length > 0 && (
-            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+            <Box
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+                gap: 1,
+                '@media (min-width:600px)': {
+                  gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+                },
+              }}
+            >
               {visibleMovies.map((movie) => (
-                <button
-                  type="button"
+                <ButtonBase
                   key={movie.imdbID}
+                  component="button"
                   aria-pressed={selectedMovie?.imdbID === movie.imdbID}
                   onClick={() => selectFilm(movie)}
-                  className={`border p-1 text-left text-xs text-white ${
-                    selectedMovie?.imdbID === movie.imdbID
-                      ? 'border-orange-500 bg-orange-500/15'
-                      : 'border-white/20 bg-white/5 hover:border-orange-400'
-                  }`}
+                  sx={{
+                    display: 'block',
+                    minWidth: 0,
+                    p: 0.75,
+                    border: '1px solid',
+                    borderColor:
+                      selectedMovie?.imdbID === movie.imdbID
+                        ? 'primary.main'
+                        : 'rgba(255,255,255,0.2)',
+                    bgcolor:
+                      selectedMovie?.imdbID === movie.imdbID
+                        ? 'rgba(249,115,22,0.15)'
+                        : 'rgba(255,255,255,0.05)',
+                    color: 'common.white',
+                    textAlign: 'left',
+                    '&:hover': { borderColor: 'primary.light' },
+                  }}
                 >
                   <Poster
                     src={movie.Poster}
                     title={movie.Title}
-                    className="h-32 w-full object-cover"
+                    sx={{ display: 'block', width: '100%', height: 128, objectFit: 'cover' }}
                   />
-                  <span className="mt-1 block font-bold">{movie.Title}</span>
-                  <span>{movie.Year}</span>
-                </button>
+                  <Typography
+                    component="span"
+                    variant="caption"
+                    sx={{
+                      display: 'block',
+                      mt: 0.5,
+                      overflow: 'hidden',
+                      fontWeight: 700,
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {movie.Title}
+                  </Typography>
+                  <Typography component="span" variant="caption" color="text.secondary">
+                    {movie.Year}
+                  </Typography>
+                </ButtonBase>
               ))}
-            </div>
+            </Box>
           )}
 
           {selectedMovie && (
@@ -213,7 +237,7 @@ function BookingForm() {
             size="medium"
             fullWidth
             value={htm}
-            onChange={(event) => setHtm(Number(event.target.value))}
+            onChange={(event) => dispatch(setHtm(Number(event.target.value)))}
             slotProps={{
               htmlInput: { min: 1 },
               inputLabel: { shrink: true },
@@ -227,7 +251,7 @@ function BookingForm() {
             size="medium"
             fullWidth
             value={jml}
-            onChange={(event) => setJml(Number(event.target.value))}
+            onChange={(event) => dispatch(setJml(Number(event.target.value)))}
             slotProps={{
               htmlInput: { min: 1, step: 1 },
               inputLabel: { shrink: true },

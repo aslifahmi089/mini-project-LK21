@@ -9,6 +9,27 @@ export const theme = createTheme({
   },
   shape: { borderRadius: 0 },
   components: {
+    MuiCssBaseline: {
+      styleOverrides: {
+        body: {
+          position: 'relative',
+          isolation: 'isolate',
+          minWidth: 320,
+          minHeight: '100vh',
+          backgroundColor: '#0b0b0b',
+          color: '#f9fafb',
+          '&::before': {
+            content: '""',
+            position: 'fixed',
+            inset: 0,
+            zIndex: -1,
+            background: "url('/cinema-background.jpg') center / cover no-repeat",
+            opacity: 0.6,
+            pointerEvents: 'none',
+          },
+        },
+      },
+    },
     MuiCard: {
       styleOverrides: {
         root: { backgroundImage: 'none' },

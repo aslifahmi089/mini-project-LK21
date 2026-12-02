@@ -1,33 +1,43 @@
-import { useState } from 'react'
+import { Box } from '@mui/material'
+import type { SxProps, Theme } from '@mui/material/styles'
+import { posterLoadFailed } from '../features/bookings/bookingDraftSlice'
+import { useAppDispatch, useAppSelector } from '../app/store'
 
 interface Props {
   src: string
   title: string
-  className?: string
+  sx?: SxProps<Theme>
 }
 
-export default function Poster({ src, title, className = '' }: Props) {
-  const [failed, setFailed] = useState(false)
+export default function Poster({ src, title, sx }: Props) {
+  const dispatch = useAppDispatch()
+  const failed = useAppSelector((state) => state.bookingDraft.failedPosterUrls.includes(src))
   const empty = !src || src === 'N/A' || failed
 
   if (empty) {
     return (
-      <div
+      <Box
         role="img"
         aria-label={`Poster ${title} tidak tersedia`}
-        className={`flex items-center justify-center bg-linear-to-br from-stone-700 to-stone-900 text-3xl ${className}`}
-      >
-        🎬
-      </div>
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          background: 'linear-gradient(135deg, #44403c, #1c1917)',
+          fontSize: '1.875rem',
+          ...sx,
+        }}
+      >🎬</Box>
     )
   }
   return (
-    <img
+    <Box
+      component="img"
       src={src}
       alt={`Poster film ${title}`}
       loading="lazy"
-      onError={() => setFailed(true)}
-      className={`object-cover ${className}`}
+      onError={() => dispatch(posterLoadFailed(src))}
+      sx={{ objectFit: 'cover', ...sx }}
     />
   )
 }

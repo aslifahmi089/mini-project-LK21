@@ -1,23 +1,12 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { CssBaseline, ThemeProvider } from '@mui/material'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { HelmetProvider } from 'react-helmet-async'
 import { Provider } from 'react-redux'
-import './index.css'
 import App from './App'
 import ErrorBoundary from './components/ErrorBoundary'
-import { store } from './store'
-import { theme } from './theme'
-
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      retry: false,
-      refetchOnWindowFocus: false,
-    },
-  },
-})
+import { store } from './app/store'
+import { theme } from './app/theme'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -25,11 +14,9 @@ createRoot(document.getElementById('root')!).render(
       <ThemeProvider theme={theme}>
         <CssBaseline />
         <Provider store={store}>
-          <QueryClientProvider client={queryClient}>
-            <ErrorBoundary>
-              <App />
-            </ErrorBoundary>
-          </QueryClientProvider>
+          <ErrorBoundary>
+            <App />
+          </ErrorBoundary>
         </Provider>
       </ThemeProvider>
     </HelmetProvider>

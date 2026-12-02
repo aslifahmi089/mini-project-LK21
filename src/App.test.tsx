@@ -1,28 +1,18 @@
-import { configureStore } from '@reduxjs/toolkit'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { Provider } from 'react-redux'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { HelmetProvider } from 'react-helmet-async'
 import App from './App'
-import bookingReducer from './bookingSlice'
-import { useDraftStore } from './store/useDraftStore'
+import { makeStore } from './app/store'
 
 function renderApp() {
-  const store = configureStore({
-    reducer: { bookings: bookingReducer },
-  })
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  })
+  const store = makeStore()
 
   return render(
     <HelmetProvider>
       <Provider store={store}>
-        <QueryClientProvider client={queryClient}>
-          <App />
-        </QueryClientProvider>
+        <App />
       </Provider>
     </HelmetProvider>,
   )
@@ -52,7 +42,6 @@ function mockMovieSearch() {
 describe('halaman pemesanan aktif', () => {
   beforeEach(() => {
     mockMovieSearch()
-    useDraftStore.getState().resetDraft()
   })
 
   afterEach(() => {
@@ -95,5 +84,32 @@ describe('halaman pemesanan aktif', () => {
     await user.click(screen.getByRole('button', { name: 'Pesan Tiket' }))
 
     expect(await screen.findByText('Pilih film dulu')).toBeInTheDocument()
+  })
+
+  it('menampilkan baris terpisah untuk HTM berbeda pada film dan tanggal yang sama', async () => {
+    const user = userEvent.setup()
+    renderApp()
+
+    await user.type(screen.getByLabelText('Cari film'), 'Matrix')
+    await user.click(await screen.findByRole('button', { name: /The Matrix/ }))
+    fireEvent.change(screen.getByLabelText('Tanggal'), {
+      target: { value: '2026-06-05' },
+    })
+    fireEvent.change(screen.getByLabelText('HTM'), { target: { value: '45000' } })
+    await user.click(screen.getByRole('button', { name: 'Pesan Tiket' }))
+
+    await user.type(screen.getByLabelText('Cari film'), 'Matrix')
+    await user.click(await screen.findByRole('button', { name: /The Matrix/ }))
+    fireEvent.change(screen.getByLabelText('Tanggal'), {
+      target: { value: '2026-06-05' },
+    })
+    fireEvent.change(screen.getByLabelText('HTM'), { target: { value: '50000' } })
+    await user.click(screen.getByRole('button', { name: 'Pesan Tiket' }))
+
+    const history = screen.getByRole('table', { name: 'Pemesanan tanggal 2026-06-05' })
+    expect(within(history).getAllByText('The Matrix')).toHaveLength(2)
+    const rows = within(history).getAllByRole('row').slice(1)
+    expect(within(rows[0]).getAllByText('Rp 45.000')).toHaveLength(2)
+    expect(within(rows[1]).getAllByText('Rp 50.000')).toHaveLength(2)
   })
 })

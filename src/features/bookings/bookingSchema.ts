@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { Movie } from './types'
+import type { Movie } from '../../shared/types'
 
 function isMovie(value: unknown): value is Movie {
   return (
