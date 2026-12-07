@@ -1,11 +1,7 @@
-import { OMDB_API_KEY, OMDB_BASE_URL } from './constants'
 import type { Movie, OmdbSearchResponse } from '../../shared/types'
 
 export async function searchMovies(search: string, signal?: AbortSignal): Promise<Movie[]> {
-  const res = await fetch(
-    `${OMDB_BASE_URL}?s=${encodeURIComponent(search)}&apikey=${OMDB_API_KEY}`,
-    { signal },
-  )
+  const res = await fetch(`/api/movies/search?s=${encodeURIComponent(search)}`, { signal })
   if (!res.ok) throw new Error(`Gagal menghubungi OMDb (${res.status})`)
 
   const data = (await res.json()) as OmdbSearchResponse

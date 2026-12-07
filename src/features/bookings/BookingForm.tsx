@@ -35,14 +35,17 @@ function BookingForm() {
   const { search, searchTerm, selectedMovie, date, htm, jml, error } = useAppSelector(
     (state) => state.bookingDraft,
   )
-  const canSearch = searchTerm.length >= MIN_SEARCH_LENGTH
+  const normalizedSearch = search.trim()
+  const canSearch = normalizedSearch.length >= MIN_SEARCH_LENGTH
+  const isSearchSettled = normalizedSearch === searchTerm
   const {
     currentData: movies = [],
     isFetching,
+    isSuccess,
     error: searchError,
-  } = useSearchMoviesQuery(canSearch ? searchTerm : skipToken)
+  } = useSearchMoviesQuery(canSearch && isSearchSettled ? searchTerm : skipToken)
   const total = jml * htm
-  const visibleMovies = search.trim() === searchTerm ? movies : []
+  const visibleMovies = isSearchSettled ? movies : []
 
   function handleDateChange(tanggalBaru: string) {
     dispatch(setDate(tanggalBaru))
@@ -119,24 +122,26 @@ function BookingForm() {
           />
 
           <Box aria-live="polite" sx={{ minHeight: 24, fontSize: '0.875rem', color: 'text.secondary' }}>
-            {search.trim().length < MIN_SEARCH_LENGTH &&
-              `Cari film yang akan dipesan.`}
-            {canSearch && isFetching && (
+            {!canSearch && `Cari film yang akan dipesan.`}
+            {canSearch && (!isSearchSettled || isFetching) && (
               <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
                 <CircularProgress size={16} aria-label="Mencari film" />
                 Mencari film...
               </Stack>
             )}
-            {canSearch && !isFetching && searchError && (
+            {canSearch && isSearchSettled && !isFetching && searchError && (
               <Alert severity="error">
                 {typeof searchError === 'string'
                   ? searchError
                   : 'Terjadi kesalahan saat mencari film'}
               </Alert>
             )}
-            {canSearch && !isFetching && !searchError && visibleMovies.length === 0 && (
-              <>Film tidak ditemukan.</>
-            )}
+            {canSearch &&
+              isSearchSettled &&
+              isSuccess &&
+              !isFetching &&
+              !searchError &&
+              visibleMovies.length === 0 && <>Film tidak ditemukan.</>}
           </Box>
 
           {visibleMovies.length > 0 && (

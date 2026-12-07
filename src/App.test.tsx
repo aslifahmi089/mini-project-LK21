@@ -74,7 +74,34 @@ describe('halaman pemesanan aktif', () => {
     expect(within(history).getByText('The Matrix')).toBeInTheDocument()
     expect(within(history).getByText('Rp 90.000')).toBeInTheDocument()
     expect(fetchMock).toHaveBeenCalledTimes(1)
-    expect(fetchMock.mock.calls[0][0]).toContain('https://www.omdbapi.com/?s=Matrix&apikey=')
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/movies/search?s=Matrix')
+    expect(fetchMock.mock.calls[0][0]).not.toContain('apikey=')
+  })
+
+  it('tidak menampilkan film tidak ditemukan selama debounce pencarian', async () => {
+    const fetchMock = jest.fn<typeof fetch>().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ Response: 'False', Error: 'Movie not found!' }),
+    } as Response)
+    globalThis.fetch = fetchMock
+    renderApp()
+
+    const searchInput = screen.getByLabelText('Cari film')
+    fireEvent.change(searchInput, { target: { value: 'Matrix' } })
+    expect(screen.getByText('Mencari film...')).toBeInTheDocument()
+    expect(screen.queryByText('Film tidak ditemukan.')).not.toBeInTheDocument()
+
+    expect(await screen.findByText('Film tidak ditemukan.')).toBeInTheDocument()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    fireEvent.change(searchInput, { target: { value: 'Matrix Reloaded' } })
+    expect(screen.getByText('Mencari film...')).toBeInTheDocument()
+    expect(screen.queryByText('Film tidak ditemukan.')).not.toBeInTheDocument()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    expect(await screen.findByText('Film tidak ditemukan.')).toBeInTheDocument()
+    expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 
   it('menolak pemesanan sebelum film dipilih', async () => {
